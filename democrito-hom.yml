@@ -12,8 +12,11 @@ spring:
           jwk-set-uri: https://hsocrates.orayon.io/.well-known/jwks.json
           audiences: orayon
 
-  # spring.datasource.url/username → AWS SM /secret/democrito/hom
-  #   (DB host de HOM não vai pro Git público)
+  # Postgres HOM — password vem do AWS SM /secret/democrito/hom
+  # (chave: spring.datasource.password).
+  datasource:
+    url: jdbc:postgresql://hdemocrito-db.orayon.internal:5432/democrito
+    username: democrito
 
 democrito:
   socrates:
@@ -21,10 +24,10 @@ democrito:
 
   # Front HOM (CTA dos e-mails + sharing)
   email:
-    base-url: https://hdemocrito.orayon.io      # TODO: confirmar URL real do front HOM
+    base-url: https://happ.orayon.io
 
   referral:
-    share-base-url: https://hchat.orayon.ai/checkout   # TODO: confirmar URL HOM
+    share-base-url: https://hchat.orayon.ai/checkout
 
   openrouter:
     referer: https://hdemocrito.orayon.io

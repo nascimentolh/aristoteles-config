@@ -12,8 +12,11 @@ spring:
           jwk-set-uri: https://socrates.orayon.io/.well-known/jwks.json
           audiences: orayon
 
-  # spring.datasource.url/username → AWS SM /secret/democrito/prod
-  #   (DB host/credenciais de PROD ficam fora do Git)
+  # Postgres PROD — password vem do AWS SM /secret/democrito/prod
+  # (chave: spring.datasource.password).
+  datasource:
+    url: jdbc:postgresql://democrito-db.orayon.internal:5432/democrito
+    username: democrito
 
 democrito:
   socrates:
