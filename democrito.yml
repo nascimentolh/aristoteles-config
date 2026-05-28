@@ -1,0 +1,140 @@
+# =============================================================================
+# Demócrito — configuração base (todos os profiles)
+# Servida pelo Aristóteles (Spring Cloud Config Server) em:
+#   GET /democrito/{profile}            (JSON)
+#   GET /democrito-{profile}.yaml       (YAML)
+#
+# Convenções:
+#   - Valores não-sensíveis materializados aqui (sem ${VAR:default}).
+#   - Segredos (DB password, API keys, hottok, JWT shared secrets…) ficam
+#     no AWS Secrets Manager em:
+#         /secret/democrito                 (defaults entre profiles)
+#         /secret/democrito/{profile}       (override por profile)
+#     Aristoteles compõe os secrets COM PRECEDÊNCIA sobre este arquivo.
+#   - Overrides por ambiente: ver democrito-hom.yml e democrito-prod.yml.
+#
+# Atualizar em runtime: git push aqui → Aristóteles puxa em ≤30s →
+#                       POST http://<democrito>/actuator/refresh no cliente.
+# =============================================================================
+
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+
+  flyway:
+    enabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 64MB
+      max-request-size: 64MB
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # issuer-uri / jwk-set-uri / audiences definidos por profile
+          # (democrito-hom.yml, democrito-prod.yml).
+          jws-algorithms: ES256
+
+# ─── Sócrates admin (server-to-server, provisionamento de usuário) ──────────
+# api-key vem do AWS SM (/secret/democrito[/profile] → democrito.socrates.api-key).
+democrito:
+  socrates:
+    timeout-seconds: 5
+    retry-max-attempts: 3
+    provisioning-source: democrito-lead-checkout
+
+  # ─── Referral / vendas por franqueado ─────────────────────────────────────
+  # share-base-url tem default global; profiles podem sobrescrever.
+  referral:
+    share-base-url: https://chat.orayon.ai/checkout
+
+  # ─── E-mail transacional (AWS SES) ────────────────────────────────────────
+  # base-url muda por profile (front HOM vs PROD).
+  email:
+    enabled: true
+    from: no-reply@orayon.ai
+    login-path: /login
+
+  # ─── Backblaze B2 (storage LMS — thumbs + materiais) ──────────────────────
+  # key-id / app-key vêm do AWS SM. bucket pode variar por profile.
+  b2:
+    endpoint: https://s3.us-west-004.backblazeb2.com
+    region: us-west-004
+    bucket: democrito-lms
+    public-base-url: https://f004.backblazeb2.com/file/democrito-lms
+
+  # ─── OpenRouter (auto-tradução LMS via Gemini) ────────────────────────────
+  # api-key vem do AWS SM. referer/title podem variar por profile.
+  openrouter:
+    base-url: https://openrouter.ai/api/v1
+    default-model: google/gemini-2.5-flash
+    referer: https://democrito.orayon.io
+    title: Democrito LMS
+    timeout-seconds: 30
+
+  # ─── Worker de tradução (consome translation_job) ─────────────────────────
+  translation:
+    worker:
+      enabled: true
+      poll-millis: 5000
+      initial-delay-millis: 5000
+      batch-size: 3
+      max-attempts: 5
+
+# ─── Hotmart (checkout + Developer API + webhook + reconciler) ──────────────
+# client-id, client-secret, basic-auth, webhook.hottok → AWS SM.
+hotmart:
+  base-checkout-url: https://pay.hotmart.com/
+  api:
+    base-url: https://developers.hotmart.com
+    auth-url: https://api-sec-vlc.hotmart.com/security/oauth/token
+  reconciler:
+    enabled: false
+    recent-window-minutes: 60
+    backfill-window-days: 7
+    recent-fixed-delay-seconds: 300
+    backfill-cron: "0 0 3 * * *"
+
+# ─── AWS (região comum a SES e demais SDKs) ─────────────────────────────────
+# access-key / secret-key vazias = DefaultCredentialsProvider (IAM role em
+# ECS/EC2; ~/.aws em dev). Não setar nada aqui; em dev local, env vars do .env.
+aws:
+  ses:
+    region: us-east-1
+
+# ─── Observabilidade ────────────────────────────────────────────────────────
+# Management port: profiles sobrescrevem (em prod = 9090, fora do ingress).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+otel:
+  service:
+    name: democrito
+  traces:
+    exporter: console
+  metrics:
+    exporter: none
+  logs:
+    exporter: none
+
+logging:
+  level:
+    root: INFO
+    ai.orayon.democrito: INFO
+    org.springframework.scheduling: WARN
+    org.flywaydb: INFO

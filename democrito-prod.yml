@@ -1,0 +1,54 @@
+# =============================================================================
+# Demócrito — overrides do profile PROD (produção)
+# Mescla com democrito.yml + segredos AWS SM em /secret/democrito[/prod].
+# =============================================================================
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://socrates.orayon.io
+          jwk-set-uri: https://socrates.orayon.io/.well-known/jwks.json
+          audiences: orayon
+
+  # spring.datasource.url/username → AWS SM /secret/democrito/prod
+  #   (DB host/credenciais de PROD ficam fora do Git)
+
+democrito:
+  socrates:
+    base-url: https://socrates.orayon.io
+
+  # Front PROD (CTA dos e-mails + sharing)
+  email:
+    base-url: https://app.orayon.io
+
+  referral:
+    share-base-url: https://chat.orayon.ai/checkout
+
+  openrouter:
+    referer: https://democrito.orayon.io
+
+# Reconciler obrigatório em PROD — cobre webhooks Hotmart perdidos.
+hotmart:
+  reconciler:
+    enabled: true
+
+# Actuator em porta separada — NUNCA no ingress público.
+management:
+  server:
+    port: 9090
+  endpoint:
+    health:
+      show-details: never
+
+# Traces via OTLP. endpoint + headers vêm do AWS SM
+# (otel.exporter.otlp.endpoint / otel.exporter.otlp.headers).
+otel:
+  traces:
+    exporter: otlp
+
+logging:
+  level:
+    root: INFO
+    ai.orayon.democrito: INFO

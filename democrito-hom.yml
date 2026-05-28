@@ -1,0 +1,50 @@
+# =============================================================================
+# Demócrito — overrides do profile HOM (homologação)
+# Mescla com democrito.yml + segredos AWS SM em /secret/democrito[/hom].
+# =============================================================================
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://hsocrates.orayon.io
+          jwk-set-uri: https://hsocrates.orayon.io/.well-known/jwks.json
+          audiences: orayon
+
+  # spring.datasource.url/username → AWS SM /secret/democrito/hom
+  #   (DB host de HOM não vai pro Git público)
+
+democrito:
+  socrates:
+    base-url: https://hsocrates.orayon.io
+
+  # Front HOM (CTA dos e-mails + sharing)
+  email:
+    base-url: https://hdemocrito.orayon.io      # TODO: confirmar URL real do front HOM
+
+  referral:
+    share-base-url: https://hchat.orayon.ai/checkout   # TODO: confirmar URL HOM
+
+  openrouter:
+    referer: https://hdemocrito.orayon.io
+
+# Reconciler ligado em HOM pra exercitar o caminho de fallback antes do PROD.
+hotmart:
+  reconciler:
+    enabled: true
+
+# Actuator em porta separada — fora do ingress público mesmo em HOM.
+management:
+  server:
+    port: 9090
+
+# Traces via OTLP (Tempo). Endpoint + headers vêm do AWS SM
+# (otel.exporter.otlp.endpoint / otel.exporter.otlp.headers).
+otel:
+  traces:
+    exporter: otlp
+
+logging:
+  level:
+    ai.orayon.democrito: DEBUG
